@@ -7,7 +7,7 @@ AI を持ったあなたは、いま何人力？
 Mac で Claude Code を使っている人向けです。Windows と Codex は、まだ対応していません（確かめられていません）。
 
 - 診断のページ：https://fdebank.jp/ninriki/
-- 定義：v1.1
+- 定義：v1.2
 
 ## 使い方
 
@@ -19,14 +19,16 @@ Mac で Claude Code を使っている人向けです。Windows と Codex は、
 
 ### 自分で実行する
 
+次のコマンドは、取ってきたプログラムの指紋（下の「指紋」の値）が公開している版と同じかを確かめてから実行します。違えば「STOP: program changed」と出て、何も実行しません。
+
 ```bash
-curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a' else sys.exit('STOP: program changed')"
 ```
 
 ブラウザを開きたくないときは、次のようにします。
 
 ```bash
-curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a' else sys.exit('STOP: program changed')"
 ```
 
 Python 3.9 以上で動きます。追加で入れるものはありません。
@@ -54,6 +56,7 @@ curl -fsSL https://fdebank.jp/ninriki/ninriki.py | shasum -a 256
 ## このプログラムがすること・しないこと
 
 - 読むもの：このパソコンのホームフォルダにある `.claude/projects` の中の、Claude Code の記録
+- このほかに確かめるもの：有効稼働を数えるため、記録に出てくる作業フォルダに `.git` と公開の設定ファイル（`vercel.json`・`.vercel`・`netlify.toml`）があるかどうか、`.github/workflows` の設定ファイルに「deploy」という言葉があるかどうか。中身は出しません
 - 出すもの：時間と件数の数字だけ。会話の中身・ファイル名・会社名は出しません
 - 通信：記録や数字を外に送りません。記録を書き換えることも、ファイルを作ることもありません。ほかのパソコンやサーバーにもつなぎません
 - 結果のカード：数字はアドレスの `#` のうしろに入ります。`#` のうしろはサーバーに送られないので、結果は自分のブラウザの中だけで表示されます
