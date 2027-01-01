@@ -281,54 +281,71 @@ def auto(r):                  # git に上げると自動で公開される設�
         AUTO[r] = any(os.path.exists(os.path.join(r, x)) for x in ("vercel.json", ".vercel", "netlify.toml")) or any("deploy" in open(w, errors="ignore").read().lower() for w in glob.glob(os.path.join(r, ".github/workflows/*.y*ml")))
     return AUTO[r]
 
-E = {}
-for f in files:
-    for e in scan(f):
-        E.setdefault(e["id"], e)      # 同じ操作は、上と同じく最初に見つけた1回だけ
-E = E.values()
-A = {}; means = collections.Counter(); use = collections.defaultdict(list); out = collections.defaultdict(list); dep = {}; push = {}
-for e in E:
-    t, s = e["t"], e["s"]
-    if "p" in e:
-        p = e["p"]
-        use[p].append((t, s))
-        if not any(x in p for x in EXCLUDE):
-            a = A.setdefault(("file", p), dict(k=cat_of(p), w=None, ed=0, t=t, s=s, keys={p} | names(os.path.basename(p))))
-            if t < a["t"]: a["t"], a["s"] = t, s
-            if e["size"] is None: a["ed"] += 1
-            else: a["w"] = max(a["w"] or 0, e["size"])
-    if e["n"] in RES:
-        means["リサーチ"] += RES[e["n"]] / 60
-        if e["r"]: use[e["r"]].append((t, s))
-    if e.get("h"): means["オペレーション"] += e["h"]
-    for x in e.get("names", set()) | e.get("gid", set()): use[x].append((t, s))
-    if e.get("k"):
-        a = A.setdefault(("cmd", e["f"], e["k"]), dict(k=e["k"], n=0, t=t, s=s, keys=set()))
-        a["n"] += 1; a["t"] = min(a["t"], t)
-        a["keys"] |= {x for x in e.get("names", ()) if os.path.splitext(x)[1].lower() in MADE} | e.get("gid", set())
-    if not e["bad"]:
-        for x in e.get("outp", ()): out[x].append(t); [out[y].append(t) for y in names(os.path.basename(x))]
-        for x in e.get("up", ()): out[x].append(t)
-        for x in e.get("dep", ()):
-            r = root(x)
-            if r: dep[r] = max(t, dep.get(r, t))
-        for x in e.get("push", ()):
-            r = root(x)
-            if r: push[r] = max(t, push.get(r, t))
-for r, t in push.items():
-    if auto(r): dep[r] = max(t, dep.get(r, t))
-H = collections.defaultdict(collections.Counter); N = collections.Counter(); why = collections.Counter()
-for key, a in A.items():
-    if key[0] == "file":
-        ext = os.path.splitext(key[1])[1].lower(); h = (write_h(a["w"], ext) if a["w"] is not None else 0) + a["ed"] * .25; r = root(os.path.dirname(key[1]))
-    else: ext = ""; h = unit_h(a["n"]); r = None
-    if any(t >= a["t"] for k in a["keys"] for t in out.get(k, ())): lv, y = "対外デリバリー", "渡した・上げた"
-    elif r and dep.get(r) and dep[r] >= a["t"] and ext not in (".md", ".txt"): lv, y = "対外デリバリー", "本番に出した"
-    elif any(t > a["t"] and s != a["s"] for k in a["keys"] for t, s in use.get(k, ())): lv, y = "社内活用", "別の会話で使った"
-    elif r and push.get(r) and push[r] >= a["t"]: lv, y = "社内活用", "git に上げた"
-    else: lv, y = "未活用", ""
-    H[lv][a["k"]] += h; N[lv] += 1; why[y or lv] += h
-O = [sum(H[l].values()) for l in ("対外デリバリー", "社内活用", "未活用")]
+# 有効稼働は、月ごとにも出す（量る月と、その前の月。あわせて6か月まで）。記録を読むのは1回だけで、月ごとに分けて同じ判定をする
+_C, _E = CUT, END
+_MS = list(res["月ごと"])[-6:]
+if _MS:
+    CUT = min(_C, _first(int(_MS[0][:4]), int(_MS[0][5:])))
+ALL = [e for f in files for e in scan(f)]
+CUT, END = _C, _E
+def _eff(cut, end):
+    E = {}
+    for e in ALL:
+        if cut <= e["t"] < end:
+            E.setdefault(e["id"], e)      # 同じ操作は、上と同じく最初に見つけた1回だけ
+    E = E.values()
+    A = {}; means = collections.Counter(); use = collections.defaultdict(list); out = collections.defaultdict(list); dep = {}; push = {}
+    for e in E:
+        t, s = e["t"], e["s"]
+        if "p" in e:
+            p = e["p"]
+            use[p].append((t, s))
+            if not any(x in p for x in EXCLUDE):
+                a = A.setdefault(("file", p), dict(k=cat_of(p), w=None, ed=0, t=t, s=s, keys={p} | names(os.path.basename(p))))
+                if t < a["t"]: a["t"], a["s"] = t, s
+                if e["size"] is None: a["ed"] += 1
+                else: a["w"] = max(a["w"] or 0, e["size"])
+        if e["n"] in RES:
+            means["リサーチ"] += RES[e["n"]] / 60
+            if e["r"]: use[e["r"]].append((t, s))
+        if e.get("h"): means["オペレーション"] += e["h"]
+        for x in e.get("names", set()) | e.get("gid", set()): use[x].append((t, s))
+        if e.get("k"):
+            a = A.setdefault(("cmd", e["f"], e["k"]), dict(k=e["k"], n=0, t=t, s=s, keys=set()))
+            a["n"] += 1; a["t"] = min(a["t"], t)
+            a["keys"] |= {x for x in e.get("names", ()) if os.path.splitext(x)[1].lower() in MADE} | e.get("gid", set())
+        if not e["bad"]:
+            for x in e.get("outp", ()): out[x].append(t); [out[y].append(t) for y in names(os.path.basename(x))]
+            for x in e.get("up", ()): out[x].append(t)
+            for x in e.get("dep", ()):
+                r = root(x)
+                if r: dep[r] = max(t, dep.get(r, t))
+            for x in e.get("push", ()):
+                r = root(x)
+                if r: push[r] = max(t, push.get(r, t))
+    for r, t in push.items():
+        if auto(r): dep[r] = max(t, dep.get(r, t))
+    H = collections.defaultdict(collections.Counter); N = collections.Counter(); why = collections.Counter()
+    for key, a in A.items():
+        if key[0] == "file":
+            ext = os.path.splitext(key[1])[1].lower(); h = (write_h(a["w"], ext) if a["w"] is not None else 0) + a["ed"] * .25; r = root(os.path.dirname(key[1]))
+        else: ext = ""; h = unit_h(a["n"]); r = None
+        if any(t >= a["t"] for k in a["keys"] for t in out.get(k, ())): lv, y = "対外デリバリー", "渡した・上げた"
+        elif r and dep.get(r) and dep[r] >= a["t"] and ext not in (".md", ".txt"): lv, y = "対外デリバリー", "本番に出した"
+        elif any(t > a["t"] and s != a["s"] for k in a["keys"] for t, s in use.get(k, ())): lv, y = "社内活用", "別の会話で使った"
+        elif r and push.get(r) and push[r] >= a["t"]: lv, y = "社内活用", "git に上げた"
+        else: lv, y = "未活用", ""
+        H[lv][a["k"]] += h; N[lv] += 1; why[y or lv] += h
+    O = [sum(H[l].values()) for l in ("対外デリバリー", "社内活用", "未活用")]
+    return O
+EFF = {}
+for _m in _MS:
+    _y, _n = int(_m[:4]), int(_m[5:])
+    EFF[_m] = _eff(_C, _E) if _m == MO else _eff(_first(_y, _n), _first(_y + (_n == 12), _n % 12 + 1))
+O = EFF.get(MO) or _eff(_C, _E)
+for _m, _o in EFF.items():
+    res["月ごと"][_m]["有効稼働_人"] = round((_o[0] + _o[1]) / 160, 1)
+    res["月ごと"][_m]["有効稼働率_%"] = round((_o[0] + _o[1]) / sum(_o) * 100) if sum(_o) else 0
 code["v"] = "1.2"; code["o"] = [round(v, 1) for v in O]
 res["定義"] = "v1.2"
 res["今回の結果"]["有効稼働"] = {"有効稼働_人": round((O[0] + O[1]) / 160, 1), "有効稼働率_%": round((O[0] + O[1]) / sum(O) * 100) if sum(O) else 0, "作った成果物_人": round(sum(O) / 160, 1),

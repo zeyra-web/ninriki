@@ -3,7 +3,7 @@ AI を持った私は、いま何人力？ 診断して。（N人力診断・定
 ■ やること
 次のコマンドを、そのまま1回だけ実行して。数分かかることがある。
 
-curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a' else sys.exit('STOP: program changed')"
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='280628cacd2a5c85a684db1b67b4f0ef94624d910eeefb3631bcd2a587e13686' else sys.exit('STOP: program changed')"
 
 このコマンドは、取ってきたプログラムの指紋（SHA-256）が、公開している版と同じかを確かめてから実行する。1文字でも違えば「STOP: program changed」と出て、何も実行しない。そのときは、別のやり方で実行せず、「プログラムが公開版と違うので止めました」と私に伝えて終わる。
 （python3 が無ければ python で）
@@ -26,7 +26,7 @@ curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashli
 ・どう動いたか（「どう動いたか_人」の3つを、この順で）：
 　人の直接指示 ◯.◯人分／AI の自律実行 ◯.◯人分／AI 間の委任 ◯.◯人分
 ・有効稼働：◯.◯人分（有効稼働率 ◯%）　作った成果物 ◯.◯人分のうち、対外デリバリー ◯.◯人分＋社内活用 ◯.◯人分が有効稼働。残りの ◯.◯人分は未活用　← 「有効稼働」の値（作った成果物は「作った成果物_人」）。「作った成果物_人」が 0 のときは、この行を出さない
-・月ごとの人力（「月ごと」に2か月以上あるときだけ。古い月から順に。「対象の月」までが入っている）
+・月ごとの表（「月ごと」に2か月以上あるときだけ。古い月から順に、「対象の月」まで。列は「月・人力・有効稼働」の3つ。有効稼働は「月ごと」の「有効稼働_人」を「◯人分」で書き、値が無い月は「—」にする）
 ・結果のカード：「ブラウザ」が「開いた」なら、「結果のカードをブラウザで開きました。画像や動画にして保存できます」と1行だけ書く（長いアドレスや結果コードは書き写さない）。「開いた」以外のときだけ、プログラムが出した「結果ページ」のアドレスを、1文字も変えずに1行でそのまま出す
 ・人に送る用の1行：「いまの私は ◯.◯人力（称号：◯◯）。N人力診断 定義 v1.2・◯年◯月◯日時点」
 

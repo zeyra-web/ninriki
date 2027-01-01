@@ -22,13 +22,13 @@ Mac で Claude Code を使っている人向けです。Windows と Codex は、
 次のコマンドは、取ってきたプログラムの指紋（下の「指紋」の値）が公開している版と同じかを確かめてから実行します。違えば「STOP: program changed」と出て、何も実行しません。
 
 ```bash
-curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a' else sys.exit('STOP: program changed')"
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='280628cacd2a5c85a684db1b67b4f0ef94624d910eeefb3631bcd2a587e13686' else sys.exit('STOP: program changed')"
 ```
 
 ブラウザを開きたくないときは、次のようにします。
 
 ```bash
-curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a' else sys.exit('STOP: program changed')"
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='280628cacd2a5c85a684db1b67b4f0ef94624d910eeefb3631bcd2a587e13686' else sys.exit('STOP: program changed')"
 ```
 
 Python 3.9 以上で動きます。追加で入れるものはありません。
@@ -44,7 +44,7 @@ https://fdebank.jp/ninriki/terms/
 診断のページの診断文は、取ってきた `ninriki.py` の指紋が次の値と同じかを確かめてから実行します。違えば実行しません。
 
 ```
-68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a
+280628cacd2a5c85a684db1b67b4f0ef94624d910eeefb3631bcd2a587e13686
 ```
 
 自分で確かめるときは、次のようにします。
