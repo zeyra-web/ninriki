@@ -3,9 +3,6 @@
 # 直前の月（1日〜末日）に AI が道具を使った回数と文字数を数えて、数字だけを出す。記録や数字を外に送らない。記録を書き換えない。
 # 使い方：  curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -
 #           （診断のページの診断文は、この中身の指紋 SHA-256 を確かめてから実行する。指紋は GitHub の README にもある）
-# ほかの自分のパソコンも足す（このパソコンから ssh で入れるとき）：
-#           curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_HOSTS=名前1,名前2 python3 -
-#           名前は ssh で使うもの（例：mini、user@host.local）。そのパソコンの中で同じ診断を動かし、数字だけを受け取って足す。
 # 公開している場所：https://github.com/zeyra-web/ninriki （MIT License）
 
 # N人力診断 定義 v1.2 の集計（v1.1 からの違いは、量る期間だけ：直近720時間 → 直前の終わった月）。（この1本が定義の実装。定義表の「判定の順番」と1対1で対応する）
@@ -341,28 +338,7 @@ res["結果コード"] = base64.urlsafe_b64encode(json.dumps(code, separators=("
 # ======== ここから下は表示だけ（数え方には関わらない）
 # 結果のカードのアドレスを出し、ブラウザで開く。数字はアドレスの # のうしろに入るので、サーバーには届かない。
 # ブラウザを開きたくないときは、環境変数 NINRIKI_NO_OPEN=1 を付けて実行する。
-# NINRIKI_HOSTS があるときだけ、そこに書かれたパソコンに ssh で入り、その中で同じ診断を動かして、結果コード（数字だけ）を受け取る。
-# 足し算はカードのページがする（同じ日の同じ記録は1回だけ数える）。パスワードは聞かない。つながらないパソコンは飛ばす。
 codes = [res["結果コード"]]
-hosts = [h for h in re.split(r"[,\s]+", os.environ.get("NINRIKI_HOSTS", "")) if h]
-if hosts:
-    import subprocess
-    res["ほかのパソコン"] = {}
-    for h in hosts:
-        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.@-]*", h):
-            res["ほかのパソコン"][h] = "名前を読めなかった"; continue
-        try:
-            # 指紋を確かめて実行したとき（_NINRIKI_SRC がある）は、その同じ中身を向こうに渡して動かす。無いときだけ、向こうで取りに行く
-            me = globals().get("_NINRIKI_SRC")
-            o = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", h,
-                                "NINRIKI_NO_OPEN=1 python3 -" if me else "curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -"],
-                               input=me, capture_output=True, timeout=1800)
-            r2 = json.loads(o.stdout.decode("utf-8", "ignore").strip().splitlines()[-1])
-            codes.append(r2["結果コード"])
-            res["ほかのパソコン"][h] = {"人力": r2["今回の結果"]["人力"], "称号": r2["今回の結果"]["称号"]}
-        except Exception:
-            res["ほかのパソコン"][h] = "診断できなかった（つながらない、または Python か記録が無い）"
-    res["足したパソコンの数"] = len(codes)
 res["結果ページ"] = "https://fdebank.jp/ninriki/result/#" + ".".join(codes)
 res["ブラウザ"] = "開かない設定"
 if not os.environ.get("NINRIKI_NO_OPEN"):

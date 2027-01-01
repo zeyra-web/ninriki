@@ -7,7 +7,7 @@ AI を持った私は、いま何人力？ 診断して。（N人力診断・定
 ■ やること
 次のコマンドを、そのまま1回だけ実行して。数分かかることがある。
 
-curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='ec5354e0f993bc0b2c58c59efa4ffacef194bef5503af565835264ba590dfa9f' else sys.exit('STOP: program changed')"
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashlib;_NINRIKI_SRC=sys.stdin.buffer.read();exec(compile(_NINRIKI_SRC,'ninriki.py','exec')) if hashlib.sha256(_NINRIKI_SRC).hexdigest()=='68dfe78fab6e3dfe5264fd17ba5b739528eb721a69ae55370635cff269f7fe5a' else sys.exit('STOP: program changed')"
 
 このコマンドは、取ってきたプログラムの指紋（SHA-256）が、公開している版と同じかを確かめてから実行する。1文字でも違えば「STOP: program changed」と出て、何も実行しない。そのときは、別のやり方で実行せず、「プログラムが公開版と違うので止めました」と私に伝えて終わる。
 （python3 が無ければ python で）
@@ -36,11 +36,3 @@ curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -c "import sys,hashli
 
 最後に、次の文をふつうの文字でそのまま添えて（HTML のタグや記号で飾らない）。
 「量ったのは、このパソコンの中で Claude Code が動かしたものだけです（対象の月の1日〜末日。その月に記録が無いときだけ、今月の1日から今まで）。AI の操作を、人がやったら何時間かに直した目安で、質や成果の大きさではありません。Claude Code 以外の AI、claude.ai のチャット、クラウドで動いた分は入っていません。」
-
-■ さいごに、1つだけ聞く（結果を出したあと、必ず）
-結果のいちばん下で、こう聞く：「ほかにも、Claude Code を使っている自分のパソコンはありますか？ あれば、その分も足せます（足せるのは、自分のパソコンだけです）」
-聞く前に、このパソコンから ssh で入れそうな、家や事務所の自分のパソコンを探しておく。見るのは、~/.ssh/config の Host の名前と、~/.ssh/known_hosts に出てくる名前のうち「.local」で終わるもの（同じネットワークにあるパソコン）だけ。鍵やほかの中身は出さない。それ以外の名前（会社や客先のサーバー、クラウドのサーバー、IP アドレス、github.com などのサービス）は、候補にしないし、足さない。候補があれば、「◯◯ を足しますか？」と名前を出して聞く。
-・「はい」や、パソコンの名前の答えが返ってきたら：上と同じコマンドの python3 の直前に NINRIKI_HOSTS=名前 を付けて、もう一度実行する（… | NINRIKI_HOSTS=名前 python3 -c "…" の形。ほかは1文字も変えない。名前がいくつかあるときはカンマでつなぐ。つながらないときは、このパソコンと同じユーザー名を付けた ユーザー名@名前 でもう一度だけ試す）。このパソコンの分も数え直すので、1台あたり数分かかる。終わると、全部を足したカードが開く。「ブラウザ」が「開いた」なら「◯台分を足したカードを開きました」と書き、それ以外なら「結果ページ」のアドレスを1文字も変えずに1行で出す。あわせて、パソコンごとの人力（プログラムが出す「ほかのパソコン」の値）を伝える。同じ記録は1回だけ数えるので、カードの人力は単純な足し算より少し小さくなることがある
-・候補が無い、またはつながらなかったら：「そのパソコンでも同じ診断文を貼って診断し、開いたカードの下の『パソコンを2台以上使っている人は』から足せます」と伝える
-・「ない」なら、何もしない
-足すのは、私が「はい」と答えた、私のパソコンだけ。会社や客先から借りているパソコン、サーバーは、頼まれても足さない。パスワードは聞かない。向こうのパソコンでは、この診断のほかは何も実行しない。
