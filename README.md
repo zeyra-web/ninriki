@@ -4,6 +4,8 @@ AI を持ったあなたは、いま何人力？
 
 この30日に AI（Claude Code）がやった仕事を、「人なら何人分か」の1つの数字にする診断です。FDEバンクが作りました。
 
+Mac で Claude Code を使っている人向けです。Windows と Codex は、まだ対応していません（確かめられていません）。
+
 - 診断のページ：https://fdebank.jp/ninriki/
 - 定義：v1.1
 
