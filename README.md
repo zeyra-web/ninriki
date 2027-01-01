@@ -41,7 +41,7 @@ Python 3.9 以上で動きます。追加で入れるものはありません。
 curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_HOSTS=名前1,名前2 python3 -
 ```
 
-名前は ssh で使うもの（例：`mini`、`user@host.local`）です。そのパソコンの中で同じ診断を動かし、数字だけを受け取ります。同じ記録は1回だけ数えます。Claude Code に頼むときは `prompt_multi.txt` を貼ってください。
+名前は ssh で使うもの（例：`mini`、`user@host.local`）です。そのパソコンの中で同じ診断を動かし、数字だけを受け取ります。同じ記録は1回だけ数えます。Claude Code に頼んだときは、診断のさいごに「ほかにもパソコンはありますか？」と聞いてくるので、そこで答えると同じことをしてくれます。
 
 ## このプログラムがすること・しないこと
 
