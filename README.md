@@ -43,6 +43,20 @@ curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_HOSTS=名前1,名前2
 
 名前は ssh で使うもの（例：`mini`、`user@host.local`）です。そのパソコンの中で同じ診断を動かし、数字だけを受け取ります。同じ記録は1回だけ数えます。Claude Code に頼んだときは、診断のさいごに「ほかにもパソコンはありますか？」と聞いてくるので、そこで答えると同じことをしてくれます。
 
+## 指紋（SHA-256）
+
+診断のページの診断文は、取ってきた `ninriki.py` の指紋が次の値と同じかを確かめてから実行します。違えば実行しません。
+
+```
+d9ad5d1288f1fcf1c8c4f56525934b0d912642bc6d55ecc0ee922d57d527dbee
+```
+
+自分で確かめるときは、次のようにします。
+
+```bash
+curl -fsSL https://fdebank.jp/ninriki/ninriki.py | shasum -a 256
+```
+
 ## このプログラムがすること・しないこと
 
 - 読むもの：このパソコンのホームフォルダにある `.claude/projects` の中の、Claude Code の記録

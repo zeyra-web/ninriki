@@ -2,6 +2,7 @@
 # このパソコンに残っている Claude Code の記録（ホームフォルダの .claude/projects の中）から、
 # 直近30日に AI が道具を使った回数と文字数を数えて、数字だけを出す。記録や数字を外に送らない。記録を書き換えない。
 # 使い方：  curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -
+#           （診断のページの診断文は、この中身の指紋 SHA-256 を確かめてから実行する。指紋は GitHub の README にもある）
 # ほかの自分のパソコンも足す（このパソコンから ssh で入れるとき）：
 #           curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_HOSTS=名前1,名前2 python3 -
 #           名前は ssh で使うもの（例：mini、user@host.local）。そのパソコンの中で同じ診断を動かし、数字だけを受け取って足す。
@@ -337,10 +338,12 @@ if hosts:
         if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.@-]*", h):
             res["ほかのパソコン"][h] = "名前を読めなかった"; continue
         try:
+            # 指紋を確かめて実行したとき（_NINRIKI_SRC がある）は、その同じ中身を向こうに渡して動かす。無いときだけ、向こうで取りに行く
+            me = globals().get("_NINRIKI_SRC")
             o = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", h,
-                                "curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -"],
-                               capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=1800)
-            r2 = json.loads(o.stdout.strip().splitlines()[-1])
+                                "NINRIKI_NO_OPEN=1 python3 -" if me else "curl -fsSL https://fdebank.jp/ninriki/ninriki.py | NINRIKI_NO_OPEN=1 python3 -"],
+                               input=me, capture_output=True, timeout=1800)
+            r2 = json.loads(o.stdout.decode("utf-8", "ignore").strip().splitlines()[-1])
             codes.append(r2["結果コード"])
             res["ほかのパソコン"][h] = {"人力": r2["直近30日"]["人力"], "称号": r2["直近30日"]["称号"]}
         except Exception:
