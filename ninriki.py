@@ -1,6 +1,6 @@
 # N人力診断（FDEバンク） https://fdebank.jp/ninriki/
 # このパソコンに残っている Claude Code の記録（ホームフォルダの .claude/projects の中）から、
-# 直近30日に AI が道具を使った回数と文字数を数えて、数字だけを出す。記録や数字を外に送らない。記録を書き換えない。
+# 直前の月（1日〜末日）に AI が道具を使った回数と文字数を数えて、数字だけを出す。記録や数字を外に送らない。記録を書き換えない。
 # 使い方：  curl -fsSL https://fdebank.jp/ninriki/ninriki.py | python3 -
 #           （診断のページの診断文は、この中身の指紋 SHA-256 を確かめてから実行する。指紋は GitHub の README にもある）
 # ほかの自分のパソコンも足す（このパソコンから ssh で入れるとき）：
@@ -8,12 +8,17 @@
 #           名前は ssh で使うもの（例：mini、user@host.local）。そのパソコンの中で同じ診断を動かし、数字だけを受け取って足す。
 # 公開している場所：https://github.com/zeyra-web/ninriki （MIT License）
 
-# N人力診断 定義 v1.1 の集計（この1本が定義の実装。定義表の「判定の順番」と1対1で対応する）
+# N人力診断 定義 v1.2 の集計（v1.1 からの違いは、量る期間だけ：直近720時間 → 直前の終わった月）。（この1本が定義の実装。定義表の「判定の順番」と1対1で対応する）
 # 出すのは時間と件数だけ。会話の中身・ファイル名は出さない。
 import json, glob, os, collections, datetime, re, zlib
 
 NOW = datetime.datetime.now().astimezone()
-CUT = NOW - datetime.timedelta(hours=720)          # 直近30日 = 実行時刻の720時間前から
+# 量る期間 = 直前の、終わった月（1日 0時〜末日 24時。このパソコンの時刻で）。その月に数える記録が1つも無いときだけ、今月の1日から今までを量る（「途中」）
+def _first(y, m):
+    return datetime.datetime(y, m, 1).astimezone()
+END = _first(NOW.year, NOW.month)
+CUT = _first(NOW.year - (NOW.month == 1), (NOW.month - 2) % 12 + 1)
+PART = False
 
 # ---- 表A：数えないパス（この文字列を含むパスの Write／直し は数えない）
 EXCLUDE = ("_sessions", "_activity", "/memory/", "scratchpad", "/tmp/", "/.claude/", "node_modules")
@@ -56,7 +61,8 @@ seen = set()
 ops = []            # (時刻, 記録ファイル番号, 種類, 区分, 値, パス)
 human = collections.Counter()
 day_all = collections.Counter(); day_win = collections.Counter()   # 日ごとの照合用の値（その日の操作の ID をまとめて1つの数にしたもの。ID そのものは出さない）。複数のパソコンで同じ記録を二重に数えないために使う
-grid = [[0] * 24 for _ in range(30)]   # 直近30日の、日（0=30日前〜29=今日）×時刻（0〜23時）ごとの操作の数。数えない操作も含む（演出の絵に使うだけで、人力の計算には使わない）
+seen_t = []   # 数えない操作も含む、すべての操作の（時刻, 照合用の値）。量る期間が決まってから、日ごとの照合用の値と、演出の絵のマスに入れる
+grid = []   # 量る月の、日（0=1日〜）×時刻（0〜23時）ごとの操作の数。数えない操作も含む（演出の絵に使うだけで、人力の計算には使わない）
 files = glob.glob(os.path.expanduser("~/.claude/projects/**/*.jsonl"), recursive=True)
 sub = {}
 for fi, f in enumerate(files):
@@ -82,10 +88,7 @@ for fi, f in enumerate(files):
             seen.add(b.get("id"))
             hid = zlib.crc32(str(b.get("id")).encode())
             day_all[t.date()] ^= hid
-            if CUT <= t <= NOW:
-                day_win[t.date()] ^= hid
-            if CUT <= t <= NOW:
-                grid[min(29, int((t - CUT).total_seconds() // 86400))][t.hour] += 1
+            seen_t.append((t, hid))
             n = b.get("name", ""); inp = b.get("input") or {}
             if n == "Write" or n in EDITS:                                   # 順番1：ファイルを書く・直す
                 p = str(inp.get("file_path" if n == "Write" else EDITS[n], ""))
@@ -151,21 +154,32 @@ def show(out):
             "何の仕事か_h": {k: round(v, 1) for k, v in cats.most_common()},
             "どう動いたか_h": {k: round(v, 1) for k, v in whos.most_common()}}
 
+if not any(CUT <= o[0] < END for o in ops):        # 先月に数える記録が無い（今月から使い始めた人）→ 今月の1日から今まで
+    PART = True; CUT = END; END = NOW + datetime.timedelta(seconds=1)
+MO = CUT.strftime("%Y-%m")
+import calendar
+DM = calendar.monthrange(CUT.year, CUT.month)[1]
+grid = [[0] * 24 for _ in range(DM)]
+for t, hid in seen_t:
+    if CUT <= t < END:
+        day_win[t.date()] ^= hid; grid[t.day - 1][t.hour] += 1
 wdays = collections.defaultdict(collections.Counter); mdays = collections.defaultdict(collections.Counter)
-res = {"定義": "v1.1", "実行日時": NOW.strftime("%Y-%m-%d %H:%M"), "直近30日": show(total([o for o in ops if o[0] >= CUT], wdays)), "月ごと": {}}
-months = sorted({o[0].strftime("%Y-%m") for o in ops})
+res = {"定義": "v1.2", "実行日時": NOW.strftime("%Y-%m-%d %H:%M"),
+       "対象の月": "%d年%d月" % (CUT.year, CUT.month) + ("（途中。1日から今まで）" if PART else ""),
+       "今回の結果": show(total([o for o in ops if CUT <= o[0] < END], wdays)), "月ごと": {}}
+months = sorted(m for m in {o[0].strftime("%Y-%m") for o in ops} if m <= MO)   # 量る月まで（始まったばかりの今月は入れない）
 for mo in months:
     s = show(total([o for o in ops if o[0].strftime("%Y-%m") == mo], mdays))
     res["月ごと"][mo] = {"合計_h": s["合計_h"], "人力": s["人力"]}
-res["30日の動き"] = {"操作の数": sum(map(sum, grid))}
+res["月の動き"] = {"操作の数": sum(map(sum, grid))}
 # ---- 結果コード：結果ページ（動くカード）に渡す数字だけを1行にまとめたもの。会話の中身・ファイル名は入らない
 import base64
 nz = sorted(v for col in grid for v in col if v)
 q = [nz[int(len(nz) * k)] for k in (.25, .5, .75)] if nz else [1, 1, 1]
 lv = "".join(str(0 if v == 0 else 1 + sum(v >= x for x in q)) for col in grid for v in col)   # 日×時刻の濃さ（0〜4）
-x = res["直近30日"]
+x = res["今回の結果"]
 code = {"v": "1.0", "d": NOW.strftime("%Y-%m-%d"), "h": x["合計_h"], "p": x["人力"], "c": list(x["何の仕事か_人"].values()), "w": list(x["どう動いたか_人"].values()),
-        "m": [[k, v["人力"]] for k, v in res["月ごと"].items()][-6:], "n": res["30日の動き"]["操作の数"], "g": lv,
+        "m": [[k, v["人力"]] for k, v in res["月ごと"].items()][-6:], "n": res["月の動き"]["操作の数"], "g": lv, "mo": MO, "dm": DM, "pt": int(PART),
         # 複数のパソコンを足すための、時間の値（区分・動き方・月ごと）
         "ch": [x["何の仕事か_h"].get(k, 0) for k in x["何の仕事か_人"]], "wh": [x["どう動いたか_h"].get(k, 0) for k in x["どう動いたか_人"]],
         "mh": [[k, v["合計_h"]] for k, v in res["月ごと"].items()][-6:]}
@@ -225,7 +239,7 @@ def scan(f):
         for b in m:
             if not isinstance(b, dict): continue
             if b.get("type") == "tool_result" and b.get("is_error"): bad.add(b.get("tool_use_id"))
-            if b.get("type") != "tool_use" or d.get("type") != "assistant" or not CUT <= t <= NOW: continue
+            if b.get("type") != "tool_use" or d.get("type") != "assistant" or not CUT <= t < END: continue
             n = b.get("name", ""); i = b.get("input") or {}; e = dict(id=b.get("id"), t=t, s=s, f=f, n=n)
             if n == "Write" or n in EDITS:
                 e.update(p=str(i.get("file_path" if n == "Write" else EDITS[n], "")), size=len(str(i.get("content", ""))) if n == "Write" else None)
@@ -318,9 +332,9 @@ for key, a in A.items():
     else: lv, y = "未活用", ""
     H[lv][a["k"]] += h; N[lv] += 1; why[y or lv] += h
 O = [sum(H[l].values()) for l in ("対外デリバリー", "社内活用", "未活用")]
-code["v"] = "1.1"; code["o"] = [round(v, 1) for v in O]
-res["定義"] = "v1.1"
-res["直近30日"]["有効稼働"] = {"有効稼働_人": round((O[0] + O[1]) / 160, 1), "有効稼働率_%": round((O[0] + O[1]) / sum(O) * 100) if sum(O) else 0, "作った成果物_人": round(sum(O) / 160, 1),
+code["v"] = "1.2"; code["o"] = [round(v, 1) for v in O]
+res["定義"] = "v1.2"
+res["今回の結果"]["有効稼働"] = {"有効稼働_人": round((O[0] + O[1]) / 160, 1), "有効稼働率_%": round((O[0] + O[1]) / sum(O) * 100) if sum(O) else 0, "作った成果物_人": round(sum(O) / 160, 1),
                           "内訳_人": {l: round(v / 160, 1) for l, v in zip(("対外デリバリー", "社内活用", "未活用"), O)}}
 
 res["結果コード"] = base64.urlsafe_b64encode(json.dumps(code, separators=(",", ":")).encode()).decode().rstrip("=")
@@ -345,7 +359,7 @@ if hosts:
                                input=me, capture_output=True, timeout=1800)
             r2 = json.loads(o.stdout.decode("utf-8", "ignore").strip().splitlines()[-1])
             codes.append(r2["結果コード"])
-            res["ほかのパソコン"][h] = {"人力": r2["直近30日"]["人力"], "称号": r2["直近30日"]["称号"]}
+            res["ほかのパソコン"][h] = {"人力": r2["今回の結果"]["人力"], "称号": r2["今回の結果"]["称号"]}
         except Exception:
             res["ほかのパソコン"][h] = "診断できなかった（つながらない、または Python か記録が無い）"
     res["足したパソコンの数"] = len(codes)
